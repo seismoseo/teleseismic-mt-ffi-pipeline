@@ -1,0 +1,379 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,booktabs,float,xcolor,hyperref,amssymb,tabularx}
+\usepackage{fontspec}\setmainfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]   % Helvetica clone with a real bold (helvet does nothing under XeTeX)
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\newcommand{\Mw}{\textit{M}\textsubscript{w}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\title{\textbf{The rupture of the 2026 \Mw~7.4 Colombia intermediate-depth earthquake\\
+seen by SubMIT, WISP and the USGS}\\
+\large SubMIT v3 subevents compared with our WISP finite fault and the USGS finite fault}
+\author{teleseismic-mt-ffi-pipeline, notebook 33}
+\date{2026-12-05}
+\begin{document}\maketitle
+
+\section*{Key findings}
+SubMIT v3 was run three times: with its defaults, with a wider search box (\emph{wide box}), and
+with the wide box plus the P waves of 6 stations its noise rule had dropped (\emph{S6}). All three
+select 3 subevents. The rupture figures show the wide-box run.
+\begin{enumerate}\itemsep2pt
+\item \textbf{The main burst agrees with both finite faults.} SubMIT's last and largest subevent, E3
+  (about half the moment, \Mw~7.26), is a 5-s pulse at 48.8--49.3 s after the origin, 99 km deep, in
+  all three runs. The finite faults' main bursts peak at 51.3 s (USGS, high slip at 99 km) and 55.3 s
+  (WISP, 103 km). In the two runs that pass every check, E3 is 51--59 km south-west along strike, on
+  the USGS high-slip patch (49 km); WISP's patch is at 33 km.
+\item \textbf{The beginning does not agree.} By 35 s, SubMIT has released 27--49\% of its moment
+  (depending on the run), the USGS model 19\% and WISP 0\%. The W-phase centroid time, 33.8 s, is the
+  average time of the moment release, not its start. SubMIT's average (38.0--39.7 s) is the closest to
+  it; USGS 44.5 s, WISP 50.4 s. WISP is late because nb30 started its rupture at the W-phase centroid
+  time. Caveat: SubMIT's early moment is in its two least certain subevents.
+\item \textbf{SubMIT puts the main burst on the USGS fault plane, not on ours.} The two planes have the
+  same orientation but lie 23 km apart. Measured from the reviewed hypocentre, where SubMIT fixes E1,
+  E3 is 17--19 km off the WISP plane (95\%: 5--33 km) and 4--6 km from the USGS plane (both 95\% ranges
+  include zero). If the rupture began at the reviewed hypocentre, its main burst was on the USGS plane;
+  ours sits where nb30 anchored it, through the W-phase centroid.
+\item \textbf{E2 is not located.} It carries about a fifth of the moment, but its time (32--39 s) and
+  position (4--40 km along strike) change between runs; it is near the top of the depth grid in all.
+\item \textbf{Against the results Zhe Jia reports, the structure is the same}: a long, weak E1 at the
+  hypocentre and a short burst at 49--50 s to the south-west. He selects 2 subevents with 3 tied; we
+  select 3, the extra one being E2.
+\item \textbf{SubMIT's default run fails one of six checks fixed in advance}: E3 sits on the edge of a
+  search box built from only 5 aftershocks, and SubMIT's own check tests only the time bound. A wider
+  box (one setting) passes all six; S6 passes all six too.
+\end{enumerate}
+
+\section{What was run}
+\textbf{Event.} us6000tjl2, 2026-08-10 12:34:28.83 UTC, 4.860$^\circ$N 76.256$^\circ$W, 116 km
+deep, Mww 7.4, in the Cauca intermediate-depth cluster of the Nazca slab. Our earlier work on it: the
+WISP finite fault frozen before the USGS model (nb30, \texttt{../report.pdf}) and the 35-s weak
+beginning (nb31).
+
+\textbf{Three models of one rupture.}
+\begin{itemize}\itemsep0pt
+\item \textbf{SubMIT} (Zhe Jia, v3, commit e0d4464, not edited;
+  \url{https://github.com/jiazhe868/SubMIT}) describes the earthquake as a few point sources (subevents). Each has a position, a
+  centroid time, a duration and its own moment tensor; its moment-rate function is a Gaussian pulse.
+  The search is Bayesian (16 Markov chains), so every position and time comes with a range. The
+  sum of the tensors is pulled towards the W-phase tensor. With two or more subevents, the first (E1)
+  is fixed at the hypocentre. The number of subevents is chosen by the Akaike criterion: one more
+  subevent must lower the misfit by about 5\%. SubMIT assumes no fault plane.
+\item \textbf{WISP} (our nb30) puts slip on one plane, 226/72/33, through the W-phase centroid in
+  space and time, because the first 35 s release little long-period energy (nb31); section~\ref{sec:rupture}
+  questions this.
+\item \textbf{USGS} uses the same plane orientation, through their relocated hypocentre (24 km
+  north-east of the epicentre), with rupture starting at the origin time.
+\end{itemize}
+
+\textbf{How SubMIT was run.} With SubMIT's defaults (\texttt{./submit prepare}, then
+\texttt{./submit run}) on data downloaded through FDSN with the networks, channels, distances and
+windows of its README. The install was checked first: it reproduces SubMIT's published Chile
+example exactly. Two further runs deviate from the defaults on purpose (section~\ref{sec:dev}).
+\begin{table}[H]\centering\small
+\caption{Settings of the default inversion, as written by SubMIT's steps 2--3. Every value is
+listed in nb33, section 3.}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Teleseismic P and SH & displacement, 0.005--0.2 Hz, window −20 to 153 s, max shift 2 s (P), 5 s (SH) \\
+Regional & 3 components within 6.5$^\circ$, 0.02--0.071 Hz, window −20 to 307 s \\
+Weights P : SH : regional & 3.01 : 1 : 0.162 (calibrated on the 1-subevent model) \\
+Total-tensor anchor & USGS W-phase tensor (\texttt{CMTscaling} 3); damping $5\times10^{-4}$ \\
+Mechanism prior & 10$^\circ$ about the double couple of the total \\
+Search box & x −49 to 37 km, y −33 to 49 km (5 aftershocks $\pm$30 km); depth 61--171 km \\
+Time and duration & centroid 1.5--61 s (range doubled automatically, PITFALLS D4); duration 3--30 s \\
+Sampling & 16 chains in two islands, burn-in 9000, 3000 samples per chain; causality 4.51 km/s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The rupture process: SubMIT, WISP and USGS on the same axes}
+\label{sec:rupture}
+All three models are placed on one time axis (seconds after the reviewed origin) and in one set of
+fault coordinates: distance along strike 226$^\circ$ from the reviewed epicentre (positive to the
+south-west) and depth. The two finite faults are rebuilt subfault by subfault from their own files,
+as WISP's own code does; the sums reproduce their published moment-rate functions to within 1\% of
+the peak. The SubMIT run shown is the wide-box run: it passes all six checks of section~\ref{sec:checks} with the fewest changes (one setting). The default run fails one check; S6 passes all six but changes two settings, and section~\ref{sec:dev} shows where its answer differs. Each subevent is spread over
+the positions of its Bayesian ensemble, so the spread shows how well its position is known. Figure~\ref{fig:spacetime} shows where and when each model releases its moment, and Figure~\ref{fig:snap} shows the same in 10-s snapshots on the fault plane.
+
+\begin{figure}[!tbp]\centering
+\includegraphics[width=0.92\textwidth]{fig_submit_rupture_spacetime.png}
+\caption{\textbf{Where and when moment was released.} (a) Moment-rate functions. (b)--(d) Moment
+rate per km along strike against time, one colour scale. Blue circles: SubMIT subevents on every row
+(horizontal bar = duration, vertical bar = 95\% range along strike). Right: total moment per km
+along strike. E1 is fixed at the hypocentre, so it is a single line. Dashed: constant speeds from the
+hypocentre at the origin time.}
+\label{fig:spacetime}
+\end{figure}
+
+\textbf{The main burst.} All three models release their largest pulse at 49--55 s, 99--103 km
+deep and 33--59 km south-west of the epicentre along strike: SubMIT's E3 at 49.0 s and 59 km
+(95\%: 44--67 km), the USGS peak at 51.3 s and 49 km, WISP's at 55.3 s and 33 km. E3 is a single
+5-s pulse at one point, so its peak moment rate per km along strike ($3.1\times10^{18}$ N\,m/s/km) is
+2--4 times that of the finite faults, which spread the same burst over many subfaults.
+
+\textbf{Before the main burst.} Here the models disagree. SubMIT has a long, weak E1 at the hypocentre
+(centroid 24 s, duration 18 s) and a short E2 at 32 s. The USGS rupture starts at its relocated
+hypocentre, 24 km north-east, and spreads moment along the fault between 25 and 45 s. WISP starts at
+the W-phase centroid at 33.8 s, by construction of nb30.
+
+\begin{figure}[!tbp]\centering
+\includegraphics[width=\textwidth]{fig_submit_rupture_snapshots.png}
+\caption{\textbf{Snapshots on the fault plane}, 10-s windows. Number in each panel: share of that
+model's moment released in the window. SubMIT: circle area $\propto$ moment released in the window,
+blue shading = ensemble of positions. Finite faults: moment released per km$^2$ (one scale), grey
+frame = extent of the fault. Dashed: top of SubMIT's depth grid. An animation of the same comparison,
+second by second, is \texttt{colombia\_submit\_rupture.gif} in this folder.}
+\label{fig:snap}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Share of each model's moment released in each 10-s window (SubMIT: wide-box run, scalar
+moments of the subevents), and two summaries for every model (SubMIT: tensors projected on the total).
+The W-phase centroid time is 33.8 s.}
+\begin{tabular}{lccccc}
+\toprule
+Window (s) & 10--20 & 20--30 & 30--40 & 40--50 & 50--60 \\
+\midrule
+SubMIT (wide box) & 5\% & 25\% & 20\% & 41\% & 9\% \\
+WISP (nb30) & 0\% & 0\% & 8\% & 33\% & 57\% \\
+USGS & 0\% & 7\% & 28\% & 26\% & 37\% \\
+\bottomrule
+\end{tabular}
+
+\vspace{8pt}
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{3}{c}{SubMIT} & WISP & USGS \\
+ & default & wide box & S6 & (nb30) & \\
+\midrule
+Moment released by 35 s & 49\% & 48\% & 27\% & 0\% & 19\% \\
+Moment centroid time (s) & 38.0 & 38.7 & 39.7 & 50.4 & 44.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Between 20 and 40 s, SubMIT releases 45\% of its moment, the USGS model 35\% and WISP 8\%; between
+40 and 60 s, all three put a burst south-west of the epicentre at about 100 km depth. How much comes
+early depends on E2, which S6 moves from 32 to 39 s: S6 releases 27\% by 35 s against 48--49\% in the
+other two runs, yet its moment centroid (39.7 s) is still closer to the W-phase centroid time than
+either finite fault's. The W-phase centroid time is the average time of the moment release, so a model whose
+rupture starts at it, as WISP's does, cannot match it: WISP's own average is 17 s later.
+
+The snapshots (Figure~\ref{fig:snap}) project everything onto the fault plane. Figure~\ref{fig:across} looks along strike instead,
+to see which of the two finite-fault planes SubMIT's subevents fall on.
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\textwidth]{fig_submit_rupture_across_strike.png}
+\caption{\textbf{Cross-section across strike}, looking south-west. Each finite fault is a line of
+dots, one per row of subfaults, sized by the moment of that row. Blue contours hold 95\% of each
+SubMIT subevent's ensemble.}
+\label{fig:across}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Largest later subevent (E3) of every SubMIT run: distance off each finite-fault plane,
+positive to the north-west (the hanging-wall side). Brackets: 95\% of the ensemble. The default run's
+E3 is held on the edge of its box, so its numbers are not free.}
+\begin{tabular}{lcccc}
+\toprule
+Run & Time (s) & Along strike (km) & Off the WISP plane (km) & Off the USGS plane (km) \\
+\midrule
+default & 49.3 & 41 & +29.4 [27, 40] & +6.5 [4, 17] \\
+wide box & 49.0 & 59 & +19.0 [12, 33] & −3.9 [−10, 11] \\
+S6 & 48.8 & 51 & +17.3 [5, 27] & −5.5 [−18, 4] \\
+\bottomrule
+\end{tabular}
+\end{table}
+The WISP and USGS planes are parallel (226/72) and 23 km apart: nb30 put WISP's through the W-phase
+centroid, the USGS put theirs through their relocated hypocentre. SubMIT assumes no plane and measures
+every position from the reviewed hypocentre, where it fixes E1; that point is 6 km from the USGS plane
+and 29 km from ours. In both runs that pass every check, E3 is 17--19 km off our plane, with zero
+outside its 95\% range, and 4--6 km from the USGS plane, with zero inside. E3's depth (99 km) is the
+same in every run. So, if the rupture began at the reviewed hypocentre, the main burst was on the USGS
+plane, and the position of our plane, set by nb30's anchoring at the W-phase centroid, is questioned.
+E2 sits near the top of SubMIT's depth grid in every run and is not located
+(section~\ref{sec:dev}).
+
+\section{SubMIT's default run}
+\subsection{Data}
+Step 1 kept 93 of 106 teleseismic station-locations and 12 regional stations; the default inversion
+used 59 P stations, 57 SH stations (azimuthal gap 74$^\circ$) and 11 regional stations. Step 1
+keeps a station only when \emph{both} its P and its SH are at least 3 dB above the noise. This
+removed 10 records (7 stations) with good P but weak SH, including II.RPN and IU.RAR to the
+south-west, the rupture direction; the gap grew from 47$^\circ$ to 74$^\circ$. Run S6 puts their P
+back; 6 of the 7 stations also pass SubMIT's later P screen (MN.RTC does not).
+
+\subsection{Checks fixed before the run}\label{sec:checks}
+\begin{table}[H]\centering\small
+\caption{The six checks, fixed before the runs, for the default run and the two deviation runs of
+section~\ref{sec:dev}.}
+\begin{tabularx}{\textwidth}{Xccc}
+\toprule
+Check & Default & Wide box & S6 \\
+\midrule
+1. Completed, no named error in the log & yes & yes & yes \\
+2. 1-subevent centroid not on its time bound (range doubled automatically to 1.5--61 s; the centroid
+   is then at 48.9 s in every run) & yes & yes & yes \\
+3. Selected model on no bound of the search & \textbf{no}: E3 y $=-32.6$ km & yes & yes \\
+   & (box from −33 km) & & \\
+4. At least 8 of the 16 chains within 2\% of the best misfit & 16 & 16 & 16 \\
+5. Total \Mw\ within 0.1 of Mww 7.4 & 7.41 & 7.41 & 7.41 \\
+6. E1 at the hypocentre & yes & yes & yes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+The default run fails check 3: its late subevent E3 sits on the southern edge of the search box.
+Only 5 aftershocks were usable, so SubMIT's spatial prior is a uniform box, their extent plus 30 km,
+which ends 33 km south of the epicentre. Both finite faults put their largest slip 43--48 km south.
+SubMIT's own L-curve check tests only the time bound, so it does not flag this.
+
+\subsection{Number of subevents and the selected model}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_submit_lcurve.png}
+\caption{(a) Best misfit for each number of subevents (grey circles: best of each island). (b) The
+curve divided by its 1-subevent misfit, next to Zhe Jia's curve for this earthquake (PITFALLS D4,
+seed 1); his station set differs, so only the shapes compare.}
+\end{figure}
+L-curve: 2.245, 1.991, 1.853, 1.871, 1.886 for $N=1$--5. Going from 2 to 3 subevents lowers the
+misfit by 6.9\%, more than the 4.9\% a subevent costs, so $N=3$ is selected.
+
+\begin{table}[H]\centering\small
+\caption{Default run, $N=3$. Brackets: 95\% ranges. Mw IASPEI (SubMIT's own formula gives 0.03
+more). Share: projection of each tensor on the total.}
+\begin{tabular}{lccc}
+\toprule
+ & E1 & E2 & E3 \\
+\midrule
+Centroid time (s) & 23.1 [22.0, 25.4] & 33.3 [31.1, 34.2] & 49.3 [48.7, 49.6] \\
+Duration (s) & 24.3 [10.9, 29.3] & 5.0 [3.1, 10.5] & 4.5 [3.7, 5.7] \\
+Position from E1 & hypocentre (fixed) & 22 km, az 217 & 42 km, az 218 \\
+Depth (km) & 116.1 (fixed) & 62.5 [61.1, 69.2] & 99.0 [97.2, 100.1] \\
+Mw & 7.17 & 6.96 & 7.26 \\
+Share of the total tensor & 31\% & 20\% & 49\% \\
+Kagan angle to W-phase & 42$^\circ$ & 9$^\circ$ & 34$^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+The summed tensor has M0 $1.668\times10^{20}$ N\,m (Mw 7.41), 0.4$^\circ$ from the W-phase tensor
+it is pulled towards. All 16 chains end within 2\% of the best misfit; split R-hat reaches 1.77 for
+E1's duration and stays below 1.2 for E3.
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{fig_submit_mechanisms.png}
+\caption{Default-run subevent tensors next to the W-phase tensor and the WISP plane 226/72/33.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_submit_map.png}
+\caption{Default-run subevents (95\% bars) over the WISP and USGS slip. Dashed: SubMIT's default
+search box; E3 sits on its southern edge.}
+\end{figure}
+
+\subsection{Against the results Zhe Jia reports for this earthquake}
+Zhe Jia used this earthquake while building v3. His README (``Why a new version'') and PITFALLS D4
+quote results of his own reruns. His data set is not ours (Wilber, another day, a different SNR
+outcome) and his run files are not available to us, so only the structure is compared.
+\begin{table}[H]\centering\small
+\begin{tabular}{llll}
+\toprule
+ & This run (default) & Z.~Jia, README v3 & Z.~Jia, PITFALLS D4 \\
+\midrule
+Selected $N$ & 3 & 2, tied with 3 & 2 \\
+E1 centroid, duration & 23.1 s, 24.3 s & 25.7 s, -- & 28--31 s, 24--27 s \\
+Late burst: time, duration & 49.3 s, 4.5 s & 49.9 s, -- & 50 s, 5 s \\
+Late burst: position from E1 & 42 km, az 218 & 34 km SSW & 41 km SW \\
+Total Mw (SubMIT's formula) & 7.45 & -- & 7.45 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Same structure:} a long, weak E1 at the hypocentre and a short late burst at 49--50 s,
+35--42 km to the south-west. \textbf{Difference:} we select 3 subevents (2 $\rightarrow$ 3 lowers our
+misfit 6.9\%, his 4.6\%, a tie); the extra one is E2.
+
+\section{Deviation runs: a wider box, and the P waves of the SH-rejected stations}\label{sec:dev}
+Both runs \emph{deviate from SubMIT's defaults on purpose}, each for a reason found in the default
+run. They use one copy of SubMIT, \texttt{SubMIT\_v3\_dev}, whose \texttt{git diff} is two lines that
+make two fixed settings adjustable; with neither set it gives data identical to upstream.
+\begin{itemize}\itemsep0pt
+\item \textbf{Wide box} (\texttt{SUBMIT\_PRIOR\_BUFFER=60}): the aftershock extent $\pm$60 km instead
+  of $\pm$30 km. This is Zhe Jia's D4 lesson (``widen what the model leans on'') applied to space.
+\item \textbf{S6} (wide box $+$ \texttt{SUBMIT\_SH\_SNR\_MIN=-1e9} $+$ a script that deletes the SH
+  records below 3 dB): the 7 SH-rejected stations are kept for their P; the SH set is unchanged. Six
+  of them (G.TRIS, II.RPN, IU.POHA, IU.RAR, IU.RCBR, IU.TRIS) also pass SubMIT's P screen of step 2
+  (P displacement SNR at least 5.5); MN.RTC does not (0.8).
+\end{itemize}
+\begin{table}[H]\centering\footnotesize
+\caption{All three runs; each selects $N=3$. Along strike: 226$^\circ$ from the epicentre, positive
+to the south-west. \Mw\ IASPEI.}
+\begin{tabularx}{\textwidth}{Xccc}
+\toprule
+ & Default & Wide box & S6 \\
+\midrule
+Records & 59 P (gap 74$^\circ$), 57 SH & 59 P (gap 74$^\circ$), 57 SH & 65 P (gap 47$^\circ$), 57 SH \\
+Search box (km) & x −49..37, y −33..49 & x −81..65, y −61..77 & as wide box \\
+L-curve, $N=1$--5 & 2.245, 1.990, 1.853, & 2.245, 1.978, 1.837, & 2.216, 1.996, 1.877, \\
+ & 1.871, 1.886 & 1.837, 1.854 & 1.899, 1.911 \\
+On a bound & E3 (y) & none & none \\
+E1: time, duration & 23.1 s, 24.3 s & 24.3 s, 17.6 s & 22.2 s, 14.5 s \\
+E2: time, along strike, depth & 33.3 s, 21 km, 62 km & 32.1 s, 40 km, 63 km & 39.3 s, 4 km, 66 km \\
+E3: time, along strike, depth & 49.3 s, 41 km, 99 km & 49.0 s, 59 km, 99 km & 48.8 s, 51 km, 99 km \\
+\Mw\ of E1, E2, E3 & 7.17, 6.96, 7.26 & 7.13, 6.96, 7.26 & 7.12, 6.96, 7.26 \\
+Share of the total tensor & 31, 20, 49\% & 28, 20, 52\% & 27, 21, 52\% \\
+Kagan angle to the W-phase & 42, 9, 34$^\circ$ & 40, 11, 30$^\circ$ & 41, 4, 27$^\circ$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{fig_submit_runs_map.png}
+\caption{All runs in km from the epicentre: subevents (95\% bars), search boxes (dashed), and the
+WISP and USGS patches with at least 50\% of their peak slip.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_submit_runs_moment_rate.png}
+\caption{Moment-rate functions of all SubMIT runs with the two finite faults.}
+\end{figure}
+\textbf{What the deviation runs show.}
+\begin{itemize}\itemsep0pt
+\item \textbf{Wide box.} Freed from the edge, E3 moves 18 km further south-west along strike (41 to
+  59 km), onto the USGS high-slip patch (49 km), with the same time (49.0 s), depth (99 km) and size
+  (\Mw~7.26). All six checks pass. In this run 4 subevents fit exactly as well as 3 (1.837), so the
+  fourth is not worth its cost.
+\item \textbf{S6.} The 6 extra P records close the P gap from 74$^\circ$ to 47$^\circ$. E3 holds: 48.8 s,
+  51 km along strike, 99 km, \Mw~7.26. E2 does not: it moves from 32 s and 40 km along strike to 39 s and
+  4 km, 66 km deep (50 km above the hypocentre). All six checks pass.
+\item \textbf{Robust across the three runs:} 3 subevents; E1 at 22--24 s; E3's time (48.8--49.3 s),
+  depth (99 km), size (\Mw~7.26, about half the moment) and mechanism (27--34$^\circ$ from the W-phase).
+  \textbf{Not robust:} E2's time and position, and with them the share of the moment released by 35 s
+  (27--49\%).
+\end{itemize}
+
+\section{SubMIT details met on the way}
+None of these changes the default result; items 1--3 decide what a default run can test.
+\begin{enumerate}\itemsep0pt
+\item \texttt{plot\_lcurve.py} tests only the time bound. A subevent on a spatial or depth bound is
+  not flagged: here E3 sits on y\_min for $N=1$, 2 and 3, and E2 on z\_min for $N=4$.
+\item \texttt{caldens.py} has a \texttt{--buffer} option (default 30 km), but step 2 never passes
+  it, so with few aftershocks the box cannot be widened without editing the code.
+\item Step 1 keeps a station only when both P and SH pass 3 dB; ten records with good P (up to 30 dB)
+  were lost, including the rupture direction.
+\item \texttt{gf\_SubMIT/dotel.sh} line 77: \texttt{rm -f vmodel\_*/*.grn.*} exceeds the
+  argument-size limit and leaves 2.2 GB of fk intermediates (the Green's functions the inversion reads
+  were all copied before it).
+\item SubMIT fixes the depth range from the catalogue depth (61--171 km); E2 sits near its top in
+  every run (62--66 km).
+\end{enumerate}
+
+\section{Reproducing this report}
+\begin{enumerate}\itemsep2pt
+\item Data:\\
+  {\small\texttt{python scripts/fetch\_submit\_wilber.py --eventid us6000tjl2}\\
+  \texttt{\ \ \ \ --label 2026-08-10-mww74-colombia --out RUN}}
+\item SubMIT (RUN = the run folder):\\
+  {\small\texttt{source RUN/submit\_env.sh}\\
+  \texttt{submit prepare RUN}\\
+  \texttt{submit run RUN}}\\
+  \texttt{prepare} takes a few minutes; \texttt{run} took 3.0--3.3 h for each run here (16 ranks on
+  4 CPUs). Deviation runs: the same with \texttt{SubMIT\_v3\_dev} and the variables of
+  section~\ref{sec:dev}.
+\item Notebook:\\
+  {\small\texttt{python scripts/build\_nb33\_colombia\_submit.py}}\\
+  then execute \texttt{notebooks/33\_colombia\_submit\_subevents.ipynb} with the \texttt{seis} kernel.
+  Every number and figure in this report comes from it.
+\end{enumerate}
+\end{document}

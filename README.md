@@ -33,6 +33,9 @@ notebooks/    23 = the step-by-step COOKBOOK (start here)
                    and the foreshock-cascade-vs-slow-slip discrimination (executed)
               32 = case study: 2026 N Sumatra M6.9 intraslab, 172 km deep — the pipeline's
                    cleanest event; fault-enlargement changes the plane verdict (executed)
+              33 = Colombia M7.4 with Zhe Jia's SubMIT v3 (Bayesian multiple-subevent inversion):
+                   subevents vs our WISP and the USGS finite faults — rupture process in space and
+                   time, snapshots, animation, fault-plane offsets (executed)
 reports/      self-contained PDF reports for both case studies (tectonic context, methods
               primer for non-specialists, full inversion narrative, reproducibility appendix)
 ```
@@ -141,6 +144,28 @@ single front crawl silently ~30 s; their STF has 0.2% of moment in the first 25 
 independently confirming our stage-1 bound). Honest differences: their 6-km subfaults give a
 compacter asperity (peak 3.98 vs 1.63 m; Δσ 8.1 vs 2.9 MPa), and the initiation point —
 catalog vs NE relocation vs W-phase centroid — remains the ill-determined element.**
+
+**2026 Colombia M7.4 with Zhe Jia's SubMIT v3 (Bayesian multiple-subevent inversion)** —
+`notebooks/33`, `reports/colombia_2026/submit/report.pdf` (rupture animation:
+`colombia_submit_rupture.gif`). SubMIT (upstream e0d4464, unedited) was run with its defaults and with
+two deliberate deviations: a wider spatial prior, and the P waves of 6 stations its SNR rule had
+dropped. All three runs select 3 subevents. **Main burst: agrees with both finite faults.** E3, about
+half the moment (Mw 7.26), is a 5-s pulse at 49 s, 99 km deep, 51–59 km SW along strike; that is on
+the USGS high-slip patch (49 km), while WISP's is at 33 km. **Beginning: disagrees.**
+- SubMIT releases 27–49% of its moment by 35 s; USGS releases 19%, WISP 0%.
+- SubMIT's moment centroid time (38–40 s) is the closest to the W-phase centroid time (33.8 s).
+- That time is an average, not a start. Starting WISP's rupture there (nb30) pushes WISP's own
+  centroid to 50.4 s.
+
+**Plane position: questioned.** The WISP and USGS planes are parallel, 23 km apart. Measured from the
+reviewed hypocentre, E3 lies 17–19 km off the WISP plane and 4–6 km from the USGS plane. So nb30's
+anchoring at the W-phase centroid is questioned in space as well as in time. E2 (a fifth of the
+moment) is not located. **Against Zhe Jia's reported reruns:** the same structure (a long, weak E1 and
+a short burst at 49–50 s to the SW); he selects 2 subevents with 3 tied. **Two SubMIT defaults matter
+when there are few aftershocks:**
+- the aftershock-box spatial prior: the default run's E3 sits on its edge, and SubMIT's L-curve check
+  tests only the time bound;
+- the rule that both P and SH must pass the SNR test.
 
 **2026 North Sumatra M6.9 (us6000tkyk), 172 km deep intraslab, Toba region** —
 `notebooks/32`, `reports/sumatra_2026/report.pdf`. The pipeline's **cleanest event**: 231
