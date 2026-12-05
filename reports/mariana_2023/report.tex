@@ -1,9 +1,9 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{graphicx,booktabs,float,xcolor,hyperref,amssymb}
-\usepackage{helvet}\renewcommand{\familydefault}{\sfdefault}
+\usepackage{fontspec}\setmainfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]   % Helvetica clone (helvet does nothing under XeTeX)
 \hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
-\newcommand{\Mw}{$M_{\mathrm w}$}
+\newcommand{\Mw}{\textit{M}\textsubscript{w}}
 \setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
 \title{\textbf{Can teleseismic data resolve a finite-fault model of an \Mw~6.1?}\\
 \large The 2023 Mariana Islands earthquake (us6000kzv3) as a resolution test of the
