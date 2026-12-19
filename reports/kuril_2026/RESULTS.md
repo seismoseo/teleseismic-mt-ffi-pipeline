@@ -121,3 +121,40 @@ No plane is claimed.
    `korea_mtuq/.conda-pyfk` earlier in PATH. Symptoms were misleading each time (missing mtuq,
    missing mpiexec.hydra, unknown FDSN shortcut `EARTHSCOPE`, missing cartopy). Fixed by pinning
    absolute interpreter paths.
+
+## SubMIT multiple-subevent inversion (retrospective)
+
+Selected **N = 1**, which is the physically correct answer: the finite faults give one compact
+asperity and one dominant moment-rate pulse at ~5.4 s, so a single point source is the right
+description of this rupture.
+
+| N | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| best misfit | **2.2265** | 2.4763 | 2.4894 | 2.5155 | 2.5615 |
+
+The misfit rises monotonically over the whole grid. With a nested model and a converged sampler
+that is impossible (N = 2 contains N = 1 as a special case), so the N >= 2 chains did not
+converge.
+
+**Cause.** The event has exactly one aftershock in the global catalogue (checked directly: 30
+days, 42-46 N / 145-150.5 E, any depth, any magnitude). `caldens.py` needs >= 10 for a density
+prior, so the spatial prior falls back to uniform +/-100 km. N = 1 then collapses onto `cen_min`
+(1.58 s vs 1.5) and `dura_min` (3.10 s vs 3), which leaves 0.08 s of room against the 42.75 s
+`t_gap` the warm start requires -- so `0 of 16 chains started from the best model with one
+subevent fewer`, and every N >= 2 chain starts cold inside the +/-101 km box.
+
+**Selected model (step 4).** Mw 7.14 (catalogue 7.1), centroid 1.58 s, duration 3.16 s, depth
+73.6 km; nodal planes 248/86/-125 and 152/36/-8, **1 deg from the catalogue mechanism**.
+13/16 chains within 1% of the global best, 16/16 within 2%; split R-hat up to 1.38 -- the chains
+broadly agree but the posterior is not crisply converged, consistent with a source pressed
+against its lower bounds.
+
+**Two gaps in SubMIT's own checks**, worth reporting upstream:
+1. `widen_centroid_range_while_on_bound()` tests and widens only `cen_max`; there is no
+   lower-bound test, and `plot_lcurve.py` tests only the time bound. A model resting on
+   `cen_min`, `dura_min` or any spatial bound is invisible to SubMIT.
+2. A failed warm start is printed as information, but it is a sufficient condition for the
+   N >= 2 result to be meaningless and could be a hard error.
+
+For simple ruptures: if the N = 1 solution lands on `cen_min`/`dura_min`, report N = 1 directly
+rather than scanning upward.
