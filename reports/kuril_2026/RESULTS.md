@@ -158,3 +158,58 @@ against its lower bounds.
 
 For simple ruptures: if the N = 1 solution lands on `cen_min`/`dura_min`, report N = 1 directly
 rather than scanning upward.
+
+## Tectonic setting
+
+Intraslab, not interface. The regional catalogue (7832 events, M >= 4.5, 1976-2026,
+40.5-48.5 N / 143-155 E) shows a Wadati-Benioff zone to 511 km; the event sits at 80 km
+inside the dipping Pacific slab, below a megathrust that bottoms out near 50-60 km.
+Confirmed independently by the mechanism (down-dip extension, rake ~ -8 deg on a
+shallow-dipping plane, not interface thrusting) and by the slow rupture velocity
+(2.10 km/s, ~0.45 Vs). Low intraslab aftershock productivity at this depth is the root
+cause of the SubMIT warm-start failure above.
+
+## Why the WISP and SubMIT durations differ (~10 s vs ~4 s)
+
+Mostly a definition mismatch, not a disagreement.
+
+SubMIT's duration parameter is the **full width at 10% of the peak** of a Gaussian
+moment-rate pulse (`forward_model.c`: sigma = duration / (2*sqrt(2*ln10))), truncated at
++/- duration/1.5. It is not the time the fault was slipping.
+
+Measured the same way on both (WISP MRF rebuilt from Solution.txt, validated to 0.3% on M0):
+
+| measure | WISP | SubMIT | ratio |
+|---|---|---|---|
+| full support (>1% of peak) | 15.90 s | 4.21 s | 3.78 |
+| full width at 10% of peak | 11.01 s | 3.16 s | 3.49 |
+| FWHM | 2.87 s | 1.73 s | 1.66 |
+
+The residual 1.7x is the truncation: 41.1% of WISP's moment lies in the ramp-up and coda
+outside SubMIT's 3.33-7.55 s window, so SubMIT compensates with a pulse 2.6x taller.
+Total moment is conserved -- both give Mw 7.10. Bandwidth differs too (SubMIT 0.005-0.2 Hz;
+WISP body waves to 0.125 Hz with four 2 s time windows that can build a tail).
+
+Honest statement: **centroid duration ~3 s within a total source process of ~16 s**,
+dominated by one pulse peaking at 5.4 s. This does NOT explain the open rise-time gap
+(ours ~3.5 s vs USGS 7.45-7.63 s), which remains a real parameterisation difference.
+
+## Is SubMIT's moment tensor independent? No.
+
+`CMTscaling= 3` with `TotalMomentTensor= totalmt.dat` anchors the summed subevent tensors to
+the W-phase solution we supplied (values above ~1e-5 begin to constrain); `MechanismSigma= 10`
+holds each subevent within ~10 deg of that reference DC. The mechanism is prior-dominated by
+construction.
+
+| solution | Kagan vs Mww | independent? |
+|---|---|---|
+| **MTUQ DC grid search** | **18.6 deg** | **yes -- blind, nothing from USGS entered it** |
+| WISP NP1_shift | 0.0 deg | no: plane fixed to the Mww nodal plane |
+| SubMIT N=1 | 0.2 deg | no: CMTscaling = 3 anchor |
+| USGS Mwc / Mwb | 5.2 / 1.1 deg | USGS internal spread, for scale |
+
+Only MTUQ's 18.6 deg answers "did we independently recover the mechanism?". USGS's own
+methods differ by 1-8 deg among themselves. SubMIT's 0.2 deg must never be quoted as
+validation -- it checks our plumbing (we hand-built totalmt.dat after the toolchain kept a
+wrong-event template), not the Earth. What SubMIT *does* constrain independently: the number
+of subevents and each subevent's centroid time, location, depth and duration.

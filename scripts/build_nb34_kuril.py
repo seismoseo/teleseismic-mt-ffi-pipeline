@@ -1,3 +1,10 @@
+# WARNING -- THIS BUILDER IS OUT OF DATE.
+# notebooks/34_kuril_m71_intraslab.ipynb has 72 cells; this script regenerates only the
+# first ~38. Sections 5b (waveform fits), 6/6a-6d (SubMIT), 1b (tectonics), 6e (durations)
+# and 6f (MT independence) were added to the notebook directly and are NOT reproduced here.
+# Running this script OVERWRITES the notebook and silently deletes those sections.
+# Edit the notebook directly, or port the missing sections here first.
+
 """Build notebooks/34_kuril_m71_intraslab.ipynb — the 2026-12-18 Mw 7.1 Kuril intraslab
 earthquake (us7000u727): MTUQ point source (BLIND), WISP finite fault on both nodal planes
 (retrospective), and SubMIT multiple-subevent inversion (which selects N = 1).
@@ -79,6 +86,43 @@ FIGS.mkdir(parents=True, exist_ok=True)
 
 ORIGIN = dict(t="2026-12-18T12:54:45.853Z", lat=44.0264, lon=147.6085, dep=79.744, mww=7.1)
 print("event:", ORIGIN)
+
+EDEP     = ORIGIN["dep"]
+SEIS_CSV = EV / "kuril_seismicity_M45_1976_2026.csv"
+SUB1     = SUB / "inv_2026-12-18-mww71-kuril_1sub"
+SUBMIT_N1_DURATION = 3.1580           # selected N=1 duration parameter (s)
+USGS_MWW_SDR = (152.05, 35.87, -7.78) # W-phase NP2, the anchor
+MECH_TABLE = [
+    ("USGS Mww (W-phase)",  USGS_MWW_SDR,          "reference"),
+    ("MTUQ DC grid search", (148.5, 42.5,   6.8),  "YES - blind"),
+    ("WISP NP1_shift",      (152.05, 35.87, -7.78),"no - plane fixed to Mww"),
+    ("SubMIT N=1",          (152.0, 36.0,  -8.0),  "no - CMTscaling=3 anchor"),
+    ("USGS Mwc",            (146.06, 32.75,-15.13),"USGS internal spread"),
+    ("USGS Mwb",            (152.55, 36.32, -6.44),"USGS internal spread"),
+]
+
+def wisp_mrf(plane, dt=0.01, tmax=60.0):
+    # Moment-rate function rebuilt from Solution.txt (asymmetric-cosine SVF per subfault).
+    # Returns (t, moment rate in N m/s). Validated to 0.3% against the FSP header M0.
+    t = np.arange(0, tmax, dt); mr = np.zeros_like(t)
+    for line in (FFM0 / plane / "Solution.txt").read_text().splitlines():
+        f = line.split()
+        if len(f) != 11 or line.lstrip().startswith("#"):
+            continue
+        trup, tris, tfal, mo = float(f[7]), float(f[8]), float(f[9]), float(f[10])
+        if tris + tfal <= 0:
+            continue
+        seg = np.zeros_like(t)
+        a = (t >= trup) & (t < trup + tris)
+        seg[a] = 0.5*(1 - np.cos(np.pi*(t[a]-trup)/tris))
+        b = (t >= trup + tris) & (t < trup + tris + tfal)
+        seg[b] = 0.5*(1 + np.cos(np.pi*(t[b]-trup-tris)/tfal))
+        area = np.trapz(seg, t)
+        if area > 0:
+            mr += mo * seg / area
+    return t, mr * 1e-7          # dyne-cm/s -> N m/s
+
+from IPython.display import Image, display
 """)
 
 md("""
@@ -337,6 +381,185 @@ print()
 print(f"USGS M0 difference between planes: "
       f"{100*abs(USGS[0]['M0']-USGS[1]['M0'])/USGS[0]['M0']:.1f}%")
 """)
+
+
+# ----------------------------------------------------------------------------
+# 8. Tectonic setting
+# ----------------------------------------------------------------------------
+md("""
+## 8. Tectonic setting: where this event sits in the slab
+
+The Kuril arc is where the Pacific plate subducts beneath the Okhotsk plate at ~80 mm/yr.
+The question that matters for interpreting the source is whether this was a **plate-interface
+thrust** or an **intraslab** rupture, because the two have different stress regimes, different
+expected rupture velocities and very different tsunami potential.
+""")
+code(r"""
+import pandas as pd
+cat = pd.read_csv(SEIS_CSV)
+cat = cat[cat.type == "earthquake"].dropna(subset=["latitude","longitude","depth","mag"])
+print(f"regional catalogue: {len(cat)} events, M>=4.5, 1976-2026")
+print(f"  depth range   : {cat.depth.min():.0f} - {cat.depth.max():.0f} km")
+print(f"  deeper than 300 km: {(cat.depth>300).sum()}  (a full Wadati-Benioff zone)")
+print()
+print(f"this event: {EDEP:.1f} km depth")
+print("The interface here bottoms out near 50-60 km, so at 80 km this is INTRASLAB:")
+print("it broke inside the subducting Pacific plate, below the megathrust.")
+""")
+code(r"""
+display(Image(filename=str(FIGS / "fig_kuril_tectonic.png")))
+""")
+md("""
+The cross-section shows the slab dipping from the trench down past 400 km. The star sits
+**within** the dipping limb, not on its upper surface. Two independent confirmations:
+
+- the mechanism is **down-dip extension** (rake ~ -8 deg on a shallow-dipping plane), not
+  interface thrusting (which would be rake ~ +90 deg);
+- rupture velocity is slow, **2.10 km/s** (~0.45 of the local shear velocity), typical of
+  intraslab events at this depth and consistent with the USGS value of 2.01-2.13 km/s.
+
+This matters for the aftershocks too. Intraslab ruptures at 80 km produce far fewer
+aftershocks than interface events of the same size, and that single fact drives everything
+odd about the SubMIT run in section 6.
+""")
+
+# ----------------------------------------------------------------------------
+# 9. Why WISP and SubMIT durations differ
+# ----------------------------------------------------------------------------
+md("""
+## 9. Why the WISP and SubMIT durations differ so much
+
+At face value WISP gives a ~10-16 s source and SubMIT gives ~3-4 s: a factor of 3-4. That
+looks alarming. It is almost entirely a **definition difference plus a truncated model**,
+not a disagreement about the earthquake.
+""")
+code(r"""
+# SubMIT's "duration" is NOT the total source duration. From forward_model.c:
+#   gaussian_moment_rate(): sigma = apparent_duration / (2*sqrt(2*ln 10))
+#   i.e. the parameter is the FULL WIDTH AT 10% OF THE PEAK of a Gaussian,
+#   and the pulse is then TRUNCATED at +/- apparent_duration/1.5.
+import math
+D   = SUBMIT_N1_DURATION          # 3.1580 s, the selected N=1 value
+sig = D / (2*math.sqrt(2*math.log(10)))
+print(f"SubMIT duration parameter      = {D:.3f} s   (full width at 10% of peak)")
+print(f"  -> Gaussian sigma            = {sig:.3f} s")
+print(f"  -> FWHM                      = {2.3548*sig:.3f} s")
+print(f"  -> truncated support         = {2*D/1.5:.3f} s")
+print()
+print("So '4 s' is a width at 10% of the peak -- not the time the fault was slipping.")
+""")
+code(r"""
+# Measure the WISP moment-rate function the SAME way, instead of quoting its total length.
+import numpy as np
+t, mr = wisp_mrf("NP1_shift")      # reconstructed from Solution.txt, validated to 0.3% on M0
+pk = mr.max()
+def width(frac):
+    i = np.where(mr >= frac*pk)[0]
+    return t[i[-1]] - t[i[0]]
+rows = [("full support (>1% of peak)", width(0.01), 2*D/1.5),
+        ("full width at 10% of peak",  width(0.10), D),
+        ("FWHM",                        width(0.50), 2.3548*sig)]
+print(f"{'measure':32s}{'WISP':>8s}{'SubMIT':>9s}{'ratio':>8s}")
+for nm, a, b in rows:
+    print(f"{nm:32s}{a:8.2f}{b:9.2f}{a/b:8.2f}")
+""")
+md("""
+Measured consistently, the gap shrinks from "3-4x" to **1.7x on FWHM**. The headline
+discrepancy was comparing WISP's *total* duration against SubMIT's *width at 10% of peak*.
+""")
+code(r"""
+# The remaining 1.7x is real, and it has a specific cause: the truncation.
+tc = t[np.argmax(mr)]
+lo, hi = tc - D/1.5, tc + D/1.5
+m = (t >= lo) & (t <= hi)
+inside = np.trapz(mr[m], t[m]) / np.trapz(mr, t)
+print(f"SubMIT's truncated window      : {lo:.2f} - {hi:.2f} s  ({hi-lo:.2f} s wide)")
+print(f"WISP moment inside that window : {100*inside:.1f}%")
+print(f"WISP moment in the tails       : {100*(1-inside):.1f}%")
+""")
+code(r"""
+display(Image(filename=str(FIGS / "fig_kuril_duration.png")))
+""")
+md("""
+**The answer.** Three separate effects, in order of size:
+
+1. **Different definitions** (the largest part). SubMIT's duration is the full width at 10%
+   of a Gaussian's peak. WISP's "~10 s" is the total length of the moment-rate function
+   including its tails. On a like-for-like FWHM the two are 2.9 s vs 1.7 s.
+2. **A truncated single Gaussian cannot carry tails.** ~41% of WISP's moment lies in the
+   low-amplitude ramp-up and long coda outside SubMIT's truncation window. SubMIT compensates
+   by making its pulse 2.6x taller, so total moment is conserved (both give M_w 7.1) while
+   the shape is much more compact.
+3. **Different bandwidths.** SubMIT inverts P and SH at 0.005-0.2 Hz; WISP's body waves run
+   to 0.125 Hz with four 2 s time windows that can build a long tail. A 15 s tail at 1% of
+   peak is near-invisible at SubMIT's resolution.
+
+Neither is "wrong". They answer different questions: WISP asks *how long did slip last
+anywhere on the fault*, SubMIT asks *what is the width of the single pulse that best explains
+the main arrival*. For this event the honest statement is a **centroid duration near 3 s with
+a total source process lasting ~16 s**, dominated by one pulse peaking at 5.4 s.
+
+This also sharpens the unresolved rise-time point: our ~3.5 s average rise time against USGS's
+7.45-7.63 s is a genuine difference in the finite-fault parameterisation, and is **not**
+explained by the definition issue above.
+""")
+
+# ----------------------------------------------------------------------------
+# 10. Is SubMIT's moment tensor independent?
+# ----------------------------------------------------------------------------
+md("""
+## 10. Does SubMIT constrain the moment tensor independently?
+
+**No — and this is the single most important caveat on the SubMIT result.** It is anchored
+to the W-phase solution we supplied. Agreement with USGS is therefore *not* evidence.
+""")
+code(r"""
+par = (SUB1 / "Par.file").read_text()
+for key in ["CMTscaling=", "TotalMomentTensor=", "DCconstrain=", "MechanismSigma="]:
+    line = [l for l in par.splitlines() if l.startswith(key)][0]
+    print(line)
+print()
+print("totalmt.dat (Mxx Myy Mxy Mxz Myz, 1e27 dyne-cm) -- the anchor WE supplied:")
+print("   ", (SUB1 / "totalmt.dat").read_text().split())
+""")
+md("""
+From `forward_model.c`, `CMTscaling` sets how strongly the summed subevent tensors are pulled
+toward `totalmt.dat`; `>1e-5` begins to constrain, and we ran at **3** — a firm anchor.
+`MechanismSigma= 10` additionally restrains each subevent to within ~10 deg of the reference
+double couple. So SubMIT's mechanism is **prior-dominated by construction**.
+
+What SubMIT *does* determine independently: the number of subevents, and each subevent's
+centroid time, location, depth and duration. Those are the results worth quoting.
+""")
+code(r"""
+print(f"{'model':26s}{'strike':>7s}{'dip':>6s}{'rake':>7s}{'Kagan':>8s}   {'independent?'}")
+for nm, sdr, indep in MECH_TABLE:
+    print(f"{nm:26s}{sdr[0]:7.1f}{sdr[1]:6.1f}{sdr[2]:7.1f}{kagan(sdr, USGS_MWW_SDR):8.1f}   {indep}")
+""")
+code(r"""
+display(Image(filename=str(FIGS / "fig_kuril_mechanisms.png")))
+""")
+md("""
+**Reading this table correctly:**
+
+| solution | Kagan vs M$_{ww}$ | what it means |
+|---|---|---|
+| **MTUQ** | **18.6 deg** | the only genuinely independent mechanism. Blind DC grid search over its own data; nothing from USGS entered it. 18.6 deg is a good but not perfect match — an honest measure of what teleseismic body waves alone recover. |
+| WISP NP1 | 0.0 deg | *by construction* — we fixed the fault plane to the W-phase nodal plane. Not a test. |
+| SubMIT N=1 | 0.2 deg | *by construction* — anchored at `CMTscaling= 3`. Not a test. |
+| USGS Mwc / Mwb | 5.2 / 1.1 deg | USGS's own internal spread between methods, for scale. |
+
+So the only number that answers "did we independently recover the mechanism?" is **MTUQ's
+18.6 deg**. For context, USGS's own methods differ from each other by 1-8 deg, so our blind
+result sits outside their internal spread but well within the usual agreement between
+independent teleseismic DC inversions.
+
+The 0.2 deg for SubMIT should never be reported as a validation. It confirms only that the
+anchor was applied correctly — which, given that we had to hand-build `totalmt.dat` after
+the toolchain kept a wrong-event template, is itself a useful check, but of our plumbing,
+not of the Earth.
+""")
+
 
 json.dump(nb, open(OUT, "w"), indent=1)
 print("wrote", OUT, "with", len(nb["cells"]), "cells")

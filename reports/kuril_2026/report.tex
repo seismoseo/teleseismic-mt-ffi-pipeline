@@ -10,6 +10,8 @@
 multiple-subevent inversion of simple sources}
 \author{Automated pipeline (17.Venezuela\_2026)}
 \date{Event 2026-12-18; USGS finite fault posted 2026-12-18 18:52\,UTC; this report 2026-12-19}
+\usepackage{float}
+\usepackage{booktabs}
 \begin{document}\maketitle
 
 \section*{Purpose and headline}
@@ -54,6 +56,25 @@ and even sampling of the azimuth \emph{rank} order faithfully reproduces that pi
 (44/60 in azimuth 158--212, gap 77\textdegree). Binning by azimuth and capping per bin gives a
 64\textdegree{} gap; the residual gap (225\textdegree$\rightarrow$289\textdegree) is open
 Pacific and cannot be filled. For SubMIT, 62 P, 62 SH and 5 regional records survived screening.
+
+\section{Tectonic setting: intraslab, not interface}
+
+The Pacific plate subducts beneath the Okhotsk plate here at ${\sim}80$~mm/yr. The regional
+catalogue (7832 events, $M\!\geq\!4.5$, 1976--2026, 40.5--48.5\,N / 143--155\,E) shows a
+Wadati--Benioff zone continuing to 511~km depth. This event sits at 80~km \emph{inside} the
+dipping slab, below a megathrust that bottoms out near 50--60~km.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_kuril_tectonic.png}
+\caption{Regional seismicity and a trench-normal cross-section. The star sits within the
+dipping limb, not on its upper surface.}
+\end{figure}
+
+Three independent lines agree: the depth; the mechanism (down-dip extension, rake
+${\sim}-8^\circ$ on a shallow-dipping plane, not interface thrusting at ${\sim}+90^\circ$);
+and the slow rupture velocity, 2.10~km/s (${\sim}0.45\,V_s$), matching the USGS range
+2.01--2.13~km/s. Intraslab events at this depth are far less productive in aftershocks than
+interface events of the same size --- the fact that drives the SubMIT behaviour below.
 
 \section{Moment tensor (MTUQ) --- the blind result}
 
@@ -237,6 +258,76 @@ waveforms across azimuths --- the direct evidence that one subevent suffices.}
 A practical guard: if the N\,=\,1 solution lands on \texttt{cen\_min}/\texttt{dura\_min}, the
 source is probably too simple (or too poorly localised) for the automatic subevent scan, and
 N\,=\,1 should be reported directly rather than scanning upward.
+
+\section{Why the WISP and SubMIT durations differ}
+
+At face value WISP gives a ${\sim}10$--16~s source and SubMIT ${\sim}3$--4~s. This is almost
+entirely a \textbf{definition mismatch plus a truncated pulse}, not a disagreement about the
+earthquake.
+
+SubMIT's duration parameter is the \emph{full width at 10\% of the peak} of a Gaussian
+moment-rate pulse --- in \texttt{forward\_model.c},
+$\sigma = \mathrm{duration}/(2\sqrt{2\ln 10})$, truncated at $\pm\,$duration$/1.5$. It is not
+the time the fault was slipping. Measured the same way on both (the WISP moment-rate function
+rebuilt from \texttt{Solution.txt}, validated to 0.3\% on $M_0$):
+
+\begin{center}\begin{tabular}{lrrr}
+\toprule
+measure & WISP & SubMIT & ratio\\
+\midrule
+full support ($>$1\% of peak) & 15.90 s & 4.21 s & 3.78\\
+full width at 10\% of peak    & 11.01 s & 3.16 s & 3.49\\
+FWHM                          &  2.87 s & 1.73 s & \textbf{1.66}\\
+\bottomrule
+\end{tabular}\end{center}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_kuril_duration.png}
+\caption{Left: both moment-rate functions, same total moment. Right: the apparent factor of
+3--4 collapses to 1.7 once the same width measure is used on both.}
+\end{figure}
+
+The residual $1.7\times$ is the truncation: \textbf{41.1\%} of WISP's moment lies in the
+ramp-up and coda outside SubMIT's 3.33--7.55~s window, so SubMIT compensates with a pulse
+$2.6\times$ taller. Total moment is conserved --- both give $M_w$ 7.10. Bandwidth differs too
+(SubMIT 0.005--0.2~Hz; WISP body waves to 0.125~Hz with four 2~s time windows that can build a
+tail invisible at SubMIT's resolution).
+
+The honest statement is a \textbf{centroid duration near 3~s within a total source process of
+${\sim}16$~s}, dominated by one pulse peaking at 5.4~s. This does \emph{not} explain the open
+rise-time gap (ours ${\sim}3.5$~s vs USGS 7.45--7.63~s), which remains a genuine difference in
+finite-fault parameterisation.
+
+\section{Is SubMIT's moment tensor independent? No}
+
+\texttt{CMTscaling=\,3} with \texttt{TotalMomentTensor=\,totalmt.dat} anchors the summed
+subevent tensors to the W-phase solution \emph{we supplied} (values above ${\sim}10^{-5}$
+begin to constrain), and \texttt{MechanismSigma=\,10} holds each subevent within ${\sim}10^\circ$
+of that reference double couple. SubMIT's mechanism is prior-dominated by construction.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_kuril_mechanisms.png}
+\caption{Only MTUQ is an independent mechanism. The near-zero Kagan angles for WISP and
+SubMIT are imposed, not recovered.}
+\end{figure}
+
+\begin{center}\begin{tabular}{lrl}
+\toprule
+solution & Kagan vs $M_{ww}$ & independent?\\
+\midrule
+\textbf{MTUQ DC grid search} & \textbf{18.6\textdegree} & \textbf{yes --- blind}\\
+WISP NP1\_shift   &  0.0\textdegree & no: plane fixed to the $M_{ww}$ nodal plane\\
+SubMIT $N=1$      &  0.2\textdegree & no: \texttt{CMTscaling=\,3} anchor\\
+USGS Mwc / Mwb    &  5.2 / 1.1\textdegree & USGS internal spread, for scale\\
+\bottomrule
+\end{tabular}\end{center}
+
+Only MTUQ's 18.6\textdegree{} answers \emph{``did we independently recover the mechanism?''}
+USGS's own methods differ from each other by 1--8\textdegree. SubMIT's 0.2\textdegree{} must
+never be quoted as validation: it checks our plumbing --- we hand-built \texttt{totalmt.dat}
+after the toolchain kept a wrong-event template --- not the Earth. What SubMIT \emph{does}
+constrain independently is the number of subevents and each subevent's centroid time,
+location, depth and duration.
 
 \section{Assessment}
 
