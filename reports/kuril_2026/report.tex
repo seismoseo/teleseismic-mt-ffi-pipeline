@@ -1,0 +1,258 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,booktabs,float,xcolor,hyperref,amssymb}
+\usepackage{fontspec}\setmainfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\newcommand{\Mw}{\textit{M}\textsubscript{w}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\title{\textbf{Source model of the 2026 \Mw~7.1 Kuril Islands intraslab earthquake}\\
+\large A compact single-asperity rupture at 80\,km --- and what it reveals about
+multiple-subevent inversion of simple sources}
+\author{Automated pipeline (17.Venezuela\_2026)}
+\date{Event 2026-12-18; USGS finite fault posted 2026-12-18 18:52\,UTC; this report 2026-12-19}
+\begin{document}\maketitle
+
+\section*{Purpose and headline}
+
+The \Mw~7.1 earthquake of 2026-12-18 east of Hokkaido (79.7\,km deep, Kuril subduction zone)
+is an intraslab event in the upper plane of the double seismic zone. We apply the
+MTUQ\,$+$\,WISP teleseismic pipeline and, additionally, Zhe Jia's SubMIT multiple-subevent
+inversion.
+
+\textbf{What is blind and what is not.} We froze the pre-finite-fault USGS state at
+2026-12-18 \textbf{17:38:22}\,UTC and wrote our MTUQ point source at \textbf{17:52:50}\,UTC.
+USGS posted its finite fault at \textbf{18:52:59}\,UTC, about 75 minutes later, while the
+syngine/MPI toolchain was being repaired. \textbf{Only the MTUQ mechanism is a blind
+prediction}; the finite-fault work is retrospective and is labelled as such throughout. The
+freeze record (\texttt{FREEZE\_TIMESTAMP.txt} and the archived pre-FFM feed, which contains no
+finite-fault product) is kept in this directory.
+
+Three results lead:
+\begin{enumerate}\itemsep2pt
+\item \textbf{The blind mechanism is right.} MTUQ gives 148/42/7, \Mw~6.95 ---
+  \textbf{Kagan 18.6\textdegree} from the plane USGS went on to prefer.
+\item \textbf{The finite fault reproduces USGS, including a parameter we never constrained.}
+  \Mw~7.10 on both nodal planes, matching USGS to two decimals, and a rupture velocity of
+  \textbf{2.10\,km/s} regressed from our own rupture-time field, inside the USGS range
+  2.01--2.13\,km/s.
+\item \textbf{Neither we nor USGS can tell the nodal planes apart}, and our preference
+  \emph{reverses} after \texttt{shift\_match}. We claim no plane.
+\end{enumerate}
+
+\section{Event and data}
+
+Origin (USGS reviewed): 2026-12-18 12:54:45.853\,UTC, 44.0264\,N 147.6085\,E, 79.744\,km,
+\textit{M}\textsubscript{ww}~7.1. The P axis (azimuth 126, plunge 39) is sub-parallel to the slab up-dip direction:
+down-dip compression, the classic upper-plane intraslab stress state. Neither nodal plane
+parallels the slab interface ($\sim$045 strike), so slab geometry cannot discriminate them and
+both must be inverted.
+
+\textbf{Teleseismic data.} 718 traces fetched; 44 stations with body and surface waves entered
+WISP. For MTUQ, 60 stations were selected to balance \textbf{azimuth} rather than station
+count: the raw set was 48\% Australian with 126 stations in a single 170--210\textdegree{} lobe,
+and even sampling of the azimuth \emph{rank} order faithfully reproduces that pile-up
+(44/60 in azimuth 158--212, gap 77\textdegree). Binning by azimuth and capping per bin gives a
+64\textdegree{} gap; the residual gap (225\textdegree$\rightarrow$289\textdegree) is open
+Pacific and cannot be filled. For SubMIT, 62 P, 62 SH and 5 regional records survived screening.
+
+\section{Moment tensor (MTUQ) --- the blind result}
+
+\begin{table}[H]\centering
+\begin{tabular}{lcc}\toprule
+ & MTUQ (blind, 17:52\,UTC) & USGS finite-fault plane \\ \midrule
+strike/dip/rake & 148.5 / 42.5 / 6.8 & 152.05 / 35.87 / $-$7.78 \\
+\Mw             & 6.95               & 7.10 \\
+$M_0$ (dyne-cm) & 3.350\,e26         & 5.665\,e26 \\ \bottomrule
+\end{tabular}
+\caption{Kagan angle \textbf{18.6\textdegree}. The moment ratio of 1.70 is the expected
+point-source deficit for a $\sim$12\,s rupture, and is the motivation for the finite-fault
+step rather than an error.}
+\end{table}
+
+\section{Finite fault (WISP): both planes, \texttt{shift\_match}}
+
+\begin{table}[H]\centering
+\begin{tabular}{lccccc}\toprule
+plane & misfit & \Mw & $M_0$ (dyne-cm) & mean rake & peak slip \\ \midrule
+NP1 (152.05/35.87)        & 0.2147 & 7.10 & 5.598\,e26 & $-$1.4   & 2.89\,m \\
+\textbf{NP1\_shift}       & \textbf{0.1920} & 7.10 & 5.615\,e26 & $-$2.5 & 3.00\,m \\
+NP2 (248.37/85.45)        & 0.2199 & 7.10 & 5.576\,e26 & $-$124.0 & 3.02\,m \\
+\textbf{NP2\_shift}       & \textbf{0.1899} & 7.10 & 5.597\,e26 & $-$124.3 & 3.63\,m \\ \midrule
+USGS model1               & ---    & 7.102 & 5.665\,e26 & $-$7.78 & 1.65\,m \\
+USGS model0               & ---    & 7.104 & 5.695\,e26 & $-$125.62 & 1.63\,m \\ \bottomrule
+\end{tabular}
+\caption{\texttt{shift\_match} improved both planes ($-$10.6\% NP1, $-$13.7\% NP2) without
+changing \Mw, consistent with the $\sim$12\% seen on Al Haouz.}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_kuril_slip_panels.png}
+\caption{Slip distributions. All four solutions give a single compact asperity centred on the
+hypocentre, tightening after \texttt{shift\_match}. Contours: rupture time (s).}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\textwidth]{fig_kuril_mrf.png}
+\caption{Moment-rate functions. A single dominant pulse peaking near 5.4\,s on all four
+solutions --- the direct reason a multiple-subevent inversion finds one subevent.}
+\end{figure}
+
+\subsection*{Waveform fits}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.93\textwidth]{fig_kuril_wisp_P_body_waves.png}
+\caption{WISP P body-wave fits for NP1\_shift: observed (black) against synthetic (red), 48
+stations. Station name with azimuth (upper) and distance (lower) at the left; peak observed
+amplitude in nm at the upper right, synthetic in red below it.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.93\textwidth]{fig_kuril_wisp_SH_body_waves.png}
+\caption{WISP SH body-wave fits for NP1\_shift, same convention. Rayleigh and Love fits are in
+the notebook and the run directory.}
+\end{figure}
+
+\subsection*{Kinematics: an independent recovery of the rupture velocity}
+
+Rupture velocity is \textbf{not} a fitted output. It is regressed from the \texttt{t\_rup}
+field against distance from the hypocentral cell over subfaults carrying more than 20\% of
+peak slip. We never supplied the USGS value.
+
+\begin{table}[H]\centering
+\begin{tabular}{lccccc}\toprule
+ & peak slip & at depth & $V_r$ & mean rise & duration \\ \midrule
+NP1\_shift & 3.00\,m & 79.7\,km & \textbf{2.10\,km/s} & 3.64\,s & 12.0\,s \\
+NP2\_shift & 3.63\,m & 77.4\,km & 1.83\,km/s & 3.52\,s & 12.0\,s \\
+USGS       & 1.63--1.65\,m & --- & 2.01--2.13\,km/s & 7.45--7.63\,s & --- \\ \bottomrule
+\end{tabular}
+\end{table}
+
+NP1\_shift's 2.10\,km/s falls inside the USGS range without having been told it, confirming the
+slow rupture expected at 80\,km depth. Peak slip sits essentially \emph{at} the hypocentral
+depth (79.7 vs 79.744\,km): a compact asperity that does not migrate.
+
+\subsection*{Why our peak slip is $\sim$2$\times$ the USGS value --- a fault-area artifact}
+
+WISP's \texttt{auto\_model} chose a \textbf{41.2\,$\times$\,34.0\,km} fault; USGS used
+\textbf{94.9\,$\times$\,78.3\,km}, \textbf{5.3$\times$ the area}. The same moment spread over one
+fifth of the area must give a higher peak slip. Two checks show this is bookkeeping, not a
+different rupture:
+\begin{itemize}\itemsep1pt
+\item $M_0$ recomputed from the slip field ($\mu=6.5\times10^{10}$\,Pa) is 5.41\,e26 dyne-cm
+  against 5.615\,e26 reported --- agreement to 4\%, so slip field and moment are self-consistent.
+\item The boundary ring carries only \textbf{6.7\%} (NP1\_shift) and \textbf{4.3\%}
+  (NP2\_shift) of total slip, with edge slip 10--15\% of peak. A rupture truncated by too small
+  a fault would pile slip against the boundary. It does not.
+\end{itemize}
+\textbf{Peak slip is therefore not comparable between finite-fault models with different fault
+areas.} This applies to our earlier case studies as well.
+
+\subsection*{Plane discrimination: a check registered before the runs}
+
+USGS ran both planes and could not discriminate (their moments differ by 0.5\%). We recorded in
+advance that a \emph{large} preference from our pipeline would indicate over-confident errors
+rather than a better result. Unshifted, NP1 is better by 2.4\%; after \texttt{shift\_match} the
+order \textbf{reverses} and NP2 is better by 1.1\%. A preference that changes sign under a
+legitimate processing step is not a preference. \textbf{We claim no plane}, matching the USGS
+ambiguity.
+
+\section{Multiple-subevent inversion (SubMIT): N\,=\,1, for the right reason and by the wrong route}
+
+The finite faults show one compact asperity and one dominant moment-rate pulse, so a single
+point source is the physically appropriate description and \textbf{SubMIT selecting N\,=\,1 is
+correct}. What merits documentation is \emph{how} it gets there.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\textwidth]{fig_kuril_submit_lcurve.png}
+\caption{Best penalised misfit against the number of subevents. The misfit \emph{increases}
+monotonically. With a nested model and a converged sampler this is impossible --- N\,=\,2
+contains N\,=\,1 as a special case --- so the N\,$\geq$\,2 chains have not converged.}
+\end{figure}
+
+\subsection*{The chain of causation}
+
+SubMIT printed the mechanism itself for N\,=\,2:
+\texttt{0 of 16 chains started from the best model with one subevent fewer}. The warm start
+never fired. From \texttt{finv.f90}:
+\begin{enumerate}\itemsep1pt
+\item Warm chains are odd ranks only --- at most 8 of 16 are eligible.
+\item For a 1-subevent warm model the new subevent is drawn \emph{at the hypocentre and must
+  come first in time}.
+\item The N\,=\,1 centroid sits at \textbf{1.58\,s} with \texttt{cen\_min}\,$=$\,1.5, leaving
+  \textbf{0.08\,s} of room before it.
+\item The required separation \texttt{t\_gap} for N\,=\,2 is \textbf{42.75\,s}.
+\end{enumerate}
+0.08\,s of room against a 42.75\,s requirement: the warm draw can never succeed, every chain
+falls back to a cold draw from the uniform $\pm$101\,km prior, and the second subevent wanders
+the whole box (across the 16 chains it spans $-$101\,to\,$+$98\,km in $x$ and
+$-$92\,to\,$+$65\,km in $y$, with 12/16 chains parked within 2\,km of the depth floor).
+
+The root of it is the event itself:
+\begin{quote}
+one aftershock in the global catalogue $\rightarrow$ uniform $\pm$100\,km spatial prior
+$\rightarrow$ N\,=\,1 collapses to the earliest, shortest source the bounds allow
+$\rightarrow$ no room for the warm start $\rightarrow$ N\,$\geq$\,2 chains start cold in a huge
+box $\rightarrow$ no convergence.
+\end{quote}
+The aftershock scarcity is real, not a blocked query: a direct USGS search over 30 days,
+42--46\,N / 145--150.5\,E, any depth and any magnitude returns \textbf{exactly one} aftershock
+(M4.4). \texttt{caldens.py} requires $\geq$\,10 for a density prior, so the uniform fallback is
+correct. \textbf{Raising \texttt{burn\_in}/\texttt{nsample} would not help}: the chains are not
+under-sampled, they start from the wrong place every time.
+
+\subsection*{The selected N\,=\,1 model}
+
+SubMIT's own step-4 products for the selected model: \Mw~7.14 (catalogue 7.1), centroid 1.58\,s,
+duration 3.16\,s, depth 73.6\,km, nodal planes 248/86/$-$125 and 152/36/$-$8 --- \textbf{1\textdegree{}
+from the catalogue mechanism}. Of 16 chains, 13 are within 1\% of the global best and all 16
+within 2\%; split $\hat{R}$ reaches 1.38 on the centroid time, so the chains broadly agree but
+the posterior is not crisply converged, consistent with a source pressed against its lower bounds.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.93\textwidth]{fig_kuril_submit_fits_P.png}
+\caption{SubMIT teleseismic P fits for the N\,=\,1 model (first of two pages): observed (black)
+against synthetic (red), with distance and azimuth. A single point source reproduces the P
+waveforms across azimuths --- the direct evidence that one subevent suffices.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{fig_kuril_submit_subevents.png}
+\caption{SubMIT N\,=\,1: map with 95\% error bars, depth section and source-time function.}
+\end{figure}
+
+\subsection*{Two gaps worth reporting upstream}
+
+\begin{enumerate}\itemsep1pt
+\item \textbf{Only the upper centroid bound is tested.}
+  \texttt{widen\_centroid\_range\_while\_on\_bound()} tests and widens \texttt{cen\_max} only;
+  there is no lower-bound test, and \texttt{plot\_lcurve.py} tests only the time bound at all.
+  A model resting on \texttt{cen\_min}, \texttt{dura\_min} or \emph{any spatial bound} is
+  invisible to SubMIT's own checks. Colombia's S3 failed on exactly that.
+\item \textbf{A failed warm start is reported but not acted on.} The
+  \texttt{0 of 16 chains} line is printed as information; it is in fact a sufficient condition
+  for the N\,$\geq$\,2 result to be meaningless and could be a hard error.
+\end{enumerate}
+A practical guard: if the N\,=\,1 solution lands on \texttt{cen\_min}/\texttt{dura\_min}, the
+source is probably too simple (or too poorly localised) for the automatic subevent scan, and
+N\,=\,1 should be reported directly rather than scanning upward.
+
+\section{Assessment}
+
+A \textbf{compact, single-asperity intraslab rupture}: $\sim$12\,s duration,
+$V_r\approx$\,2.0--2.1\,km/s (slow, as expected at 80\,km), peak slip at the hypocentral depth,
+on a 41\,$\times$\,34\,km fault that contains the rupture without truncating it. The blind
+point-source mechanism, the retrospective finite fault and SubMIT's N\,=\,1 all describe the
+same earthquake, and all agree with USGS where comparison is possible.
+
+\textbf{Unresolved.} Our mean rise time ($\sim$3.5\,s) is about half the USGS value
+($\sim$7.5\,s). This trades off against fault area and peak slip; settling it would require
+comparing the two models at a common parameterisation, which teleseismic data alone cannot
+arbitrate.
+
+\textbf{Method finding.} SubMIT's automatic configuration is tuned for complex multi-asperity
+ruptures (its examples are Chile \Mw~8.8 and Colombia \Mw~7.4). On a simple, aftershock-poor
+rupture it reaches the correct answer degenerately, with no warning from its own diagnostics.
+For such events the subevent scan should be treated as untrustworthy above N\,=\,1 unless the
+warm start is confirmed to have fired.
+
+\end{document}

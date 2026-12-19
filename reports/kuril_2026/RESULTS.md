@@ -1,0 +1,123 @@
+# 2026-12-18 Mw 7.1 Kuril intraslab (us7000u727) — our results
+
+## Blind-test status (read first)
+
+| | time (UTC) |
+|---|---|
+| Our freeze of the pre-FFM USGS state | **2026-12-18 17:38:22Z** |
+| Our MTUQ point-source solution written | **2026-12-18 17:52:50Z** |
+| USGS finite fault posted (model1 / model0) | 2026-12-18 18:52:59Z / 18:56:06Z |
+
+**Blind:** the MTUQ point-source mechanism only (written 1 h before the USGS FFM appeared).
+**Retrospective:** everything finite-fault (WISP, SubMIT). USGS beat us to the FFM by ~75 min
+while the syngine/MPI/PATH toolchain was being repaired. Labelled as such everywhere.
+
+Evidence kept here: `FREEZE_TIMESTAMP.txt`, `usgs_us7000u727.geojson` (frozen, contains NO
+finite-fault product), `usgs_us7000u727_withFFM_20261219.geojson` (today's feed, for comparison).
+
+## Event
+
+2026-12-18 12:54:45.853 UTC, 44.0264 N 147.6085 E, 79.744 km, Mww 7.1.
+Intraslab, down-dip compression in the upper plane of the double seismic zone; the P axis
+(az 126, plunge 39) is sub-parallel to the slab up-dip direction. Neither nodal plane parallels
+the slab interface (~045 strike), so slab geometry cannot discriminate the planes.
+
+## MTUQ point source — BLIND
+
+| | MTUQ | USGS W-phase / FFM plane |
+|---|---|---|
+| strike/dip/rake | 148.5 / 42.5 / 6.8 | 152.05 / 35.87 / −7.78 |
+| Mw | 6.95 | 7.10 |
+| M0 (dyne-cm) | 3.350e26 | 5.665e26 |
+
+**Kagan angle 18.6°.** M0 ratio USGS/MTUQ = 1.70 — the expected point-source shortfall for a
+~12 s rupture. 60 stations, azimuth-balanced (gap 77° → 64°; see `wisp_data_to_mtuq_balanced.py`).
+
+## WISP finite fault — retrospective
+
+44 stations with body + surface waves, both nodal planes, `ffm model run auto_model`,
+then `shift_match` (standing rule 1).
+
+| plane | misfit | Mw | M0 (dyne-cm) | mean rake | max slip |
+|---|---|---|---|---|---|
+| NP1 (152.05/35.87) | 0.2147 | 7.10 | 5.598e26 | −1.4 | 2.89 m |
+| **NP1_shift** | **0.1920** | 7.10 | 5.615e26 | −2.5 | 3.00 m |
+| NP2 (248.37/85.45) | 0.2199 | 7.10 | 5.576e26 | −124.0 | 3.02 m |
+| **NP2_shift** | **0.1899** | 7.10 | 5.597e26 | −124.3 | 3.63 m |
+
+USGS for comparison: model1 Mw 7.102, M0 5.665e26, rake −7.78, max slip 1.65 m, Vr 2.01 km/s;
+model0 Mw 7.104, M0 5.695e26, rake −125.62, max slip 1.63 m, Vr 2.13 km/s.
+
+### What agrees
+- **Mw 7.10 on both planes, matching USGS to two decimals.** M0 within 1–2%.
+- Slip-weighted mean rake within 1.3–6.4° of the USGS rake on the matching plane.
+- shift_match improved both planes (−10.6% NP1, −13.7% NP2), consistent with the ~12% seen on
+  Al Haouz; Mw unchanged, as expected.
+
+### What differs — and why (reconciled)
+- **Max slip ~1.8–2.2× USGS** (3.0–3.6 m vs 1.63–1.65 m) at the same total moment.
+  **Cause: fault-plane area, not a disagreement about the rupture.** WISP auto_model chose a
+  15 × 15 grid of 2.75 × 2.27 km cells = **41.2 × 34.0 km**; USGS used **94.9 × 78.3 km**, an area
+  **5.3× larger**. The same M0 spread over 1/5 of the area must give a higher peak slip.
+  Consistency checks:
+  - M0 recomputed from the slip field (mu = 6.5e10 Pa at 80 km): 5.41e26 dyne-cm vs 5.615e26
+    reported — agrees to ~4%, so the slip field and the reported moment are self-consistent.
+  - The rupture is **not** clipped by the smaller box: peak slip sits well inside it, and the
+    boundary ring carries only **6.7% (NP1_shift) / 4.3% (NP2_shift)** of the total slip, with
+    edge slip 10–15% of peak. A fault truncating the rupture would show high slip at the edge.
+
+  So both models place the same moment in a compact asperity; USGS simply solved on a larger
+  canvas with most of it near zero. Comparing peak slip between them is not meaningful without
+  equalising the fault area or comparing slip integrated over a common patch.
+
+### Kinematics (computed from our Solution.txt, not taken from USGS)
+
+| | NP1_shift | NP2_shift | USGS |
+|---|---|---|---|
+| peak slip | 3.00 m @ 79.7 km | 3.63 m @ 77.4 km | 1.63–1.65 m |
+| implied Vr (slip > 20% peak) | **2.10 km/s** | **1.83 km/s** | 2.01–2.13 km/s |
+| rupture duration (max t_rup) | 12.0 s | 12.0 s | — |
+| mean rise (t_ris + t_fal) | 3.64 s | 3.52 s | 7.45–7.63 s |
+| depth range of slip > 20% | 74.4–87.7 km | 70.7–88.7 km | — |
+
+Vr is **not** a fitted output here: it is regressed from t_rup against distance from the
+hypocentral cell over the cells carrying > 20% of peak slip. **NP1_shift's 2.10 km/s falls inside
+the USGS range (2.01–2.13) without having been told it**, which is an independent confirmation of
+the slow intraslab rupture. NP2_shift is slower (1.83).
+
+Peak slip sits essentially AT the hypocentral depth (79.7 km vs the USGS 79.744 km hypocentre) on
+NP1_shift — the rupture does not migrate far in depth, consistent with a compact asperity.
+
+**Rise time disagrees**: ours is ~3.5–3.6 s against the USGS 7.45–7.63 s, a factor ~2. This is the
+same trade-off family as the peak-slip difference: a smaller fault with shorter rise times and
+higher peak slip can carry the same moment and fit band-limited teleseismic data about as well.
+Not reconciled; it would need the two models compared at a common parameterisation.
+
+### Plane discrimination — a pre-registered check
+Before running we recorded: USGS ran both planes and could not discriminate (M0 differs 0.5%), so
+a **large** preference from us would indicate over-confident errors rather than a better result.
+Outcome: NP1 better by **2.4%** unshifted; after shift_match the order **reverses** (NP2_shift
+0.1899 < NP1_shift 0.1920, 1.1%). Both differences are well inside what a teleseismic data set
+can resolve. **Our pipeline reproduces the USGS ambiguity — it does not spuriously break it.**
+No plane is claimed.
+
+## Toolchain faults found and fixed (2026-12-19)
+
+1. **syngine 301.** IRIS now redirects `service.iris.edu/irisws/syngine/1` to
+   `service.earthscope.org`; MTUQ's vendored client does not follow redirects, and under MPI the
+   HTTPError surfaced as a silent hang. Fixed by passing the EarthScope URL to
+   `Client(path_or_url=...)` in `15_run_mtuq_dc.py`. MTUQ itself is NOT edited.
+2. **Path length (standing rule 5 has a hole).** `wisp_shift_match.py` calls `pathlib.resolve()`,
+   which expands symlinks — so a short symlink does NOT satisfy the ~100-char Fortran limit; the
+   real path must be short. auto_model's own run path was 108 chars. Fixed by copying the run to
+   `/tmp/kuril_ffm` (40 chars) before shifting.
+3. **Plot failures masquerading as run failures.** `WISP_EXIT=1` and a bogus
+   `ModuleNotFoundError: cartopy` were both cosmetic/environmental, not inversion failures. But a
+   pygmt `load_earth_relief` exception DID abort shift_match before any shift was applied, leaving
+   an `NP1_shift` whose misfit equalled unshifted NP1 — a result that looked finished but was not.
+   Fixed with `wisp_shift_match_noplot.py` (`plot_sol=False`); the original is untouched.
+   **Lesson: a cosmetic traceback can still abort real work — verify the numbers changed.**
+4. **Stale venv shadowing conda (4× today).** `conda activate` is overridden by
+   `korea_mtuq/.conda-pyfk` earlier in PATH. Symptoms were misleading each time (missing mtuq,
+   missing mpiexec.hydra, unknown FDSN shortcut `EARTHSCOPE`, missing cartopy). Fixed by pinning
+   absolute interpreter paths.
